@@ -1,0 +1,39 @@
+name: Import verified Chinese blueprints
+on:
+  push:
+    branches: [publish-bootstrap]
+    paths: [.github/workflows/publish-blueprints.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: github.repository == 'Lunareith/design-it-zh-CN' && github.actor == 'Lunareith'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify bundle and publish main
+        shell: bash
+        env:
+          PUBLISH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$PUBLISH_TOKEN" | base64 -w0)
+          printf '::add-mask::%s\n' "$auth"
+          header="http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"
+          git -c "$header" fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main "$GITHUB_REF:refs/remotes/origin/publish-bootstrap"
+          git switch -c main refs/remotes/origin/main
+          test "$(git rev-parse HEAD)" = 304416afd3ef0c22a920f99392b1e0a53b7759d1
+          bundle="$RUNNER_TEMP/design-it-zh-CN.bundle"
+          git show "$GITHUB_SHA:design-it-zh-CN.bundle" > "$bundle"
+          printf '%s  %s\n' ef8bede080e1c7d96a3171fd4cbc5a6f6ccae496a85d0f0b209378f6845457c7 "$bundle" | sha256sum --check
+          git bundle verify "$bundle"
+          git fetch "$bundle" refs/heads/main:refs/heads/localized
+          git read-tree --reset -u localized
+          test "$(git write-tree)" = 04ce16aad3eb99acdd58e262f967e52d7c26ec49
+          git -c 'user.name=github-actions[bot]' -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' commit --reuse-message=localized
+          git -c "$header" push origin HEAD:refs/heads/main
+          git ls-remote --exit-code origin refs/heads/main
