@@ -25,15 +25,15 @@ jobs:
           printf '::add-mask::%s\n' "$auth"
           header="http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"
           git -c "$header" fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main "$GITHUB_REF:refs/remotes/origin/publish-bootstrap"
-          git switch -c main refs/remotes/origin/main
-          test "$(git rev-parse HEAD)" = 304416afd3ef0c22a920f99392b1e0a53b7759d1
-          bundle="$RUNNER_TEMP/design-it-zh-CN.bundle"
-          git show "$GITHUB_SHA:design-it-zh-CN.bundle" > "$bundle"
-          printf '%s  %s\n' ef8bede080e1c7d96a3171fd4cbc5a6f6ccae496a85d0f0b209378f6845457c7 "$bundle" | sha256sum --check
+          test "$(git rev-parse refs/remotes/origin/main)" = c8d8abfaf8485f7d19002ea01e6cb812452c859a
+          test "$(git rev-parse refs/remotes/origin/publish-bootstrap)" = "$GITHUB_SHA"
+          bundle="$RUNNER_TEMP/mindustry-schematics-reorganized.bundle"
+          git show "$GITHUB_SHA:mindustry-schematics-reorganized.bundle" > "$bundle"
+          printf '%s  %s\n' dd1d89d558c5c6b673e72ee00ee2ad25db0879c121c2e7a2d835b4fee8c7d91d "$bundle" | sha256sum --check
           git bundle verify "$bundle"
-          git fetch "$bundle" refs/heads/main:refs/heads/localized
-          git read-tree --reset -u localized
-          test "$(git write-tree)" = 04ce16aad3eb99acdd58e262f967e52d7c26ec49
-          git -c 'user.name=github-actions[bot]' -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' commit --reuse-message=localized
-          git -c "$header" push origin HEAD:refs/heads/main
+          git fetch "$bundle" refs/heads/reorganized:refs/heads/verified-collection
+          test "$(git rev-parse verified-collection)" = 209d5f7b621c6777d3ac2d807661b3423ace9eb8
+          test "$(git rev-parse 'verified-collection^')" = c8d8abfaf8485f7d19002ea01e6cb812452c859a
+          test "$(git rev-parse 'verified-collection^{tree}')" = d3b49eb98728a4a1c35f2b70b72946407433c95f
+          git -c "$header" push origin verified-collection:refs/heads/main
           git ls-remote --exit-code origin refs/heads/main
